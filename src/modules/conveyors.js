@@ -57,7 +57,7 @@ export class Conveyors {
     return { x: pts[0].x, y: pts[0].y };
   }
 
-  update(dt, multiplier = 1, onCollide = null, onDeliver = null) {
+  update(dt, multiplier = 1, onCollide = null, onDeliver = null, nodeMultFn = null) {
     this.phase += dt * 80 * multiplier;
 
     // Move active cargo pods along fixed routes
@@ -68,7 +68,8 @@ export class Conveyors {
       }
       const ch = this.channels[pod.channelIndex];
       if (!ch || !ch.points || ch.points.length < 2) continue;
-      pod.progress += pod.speed * multiplier * dt;
+      const routeMult = nodeMultFn ? nodeMultFn(pod.channelIndex) : multiplier;
+      pod.progress += pod.speed * routeMult * dt;
       if (pod.progress >= 1) {
         pod.progress = 0;
         this.delivered += 1;
