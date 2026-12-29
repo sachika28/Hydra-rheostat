@@ -33,8 +33,9 @@ export class Engine {
 
     // home | playing | paused | levels | help | settings | highscores | level_complete | win | lose
     this.state = 'home';
-    this.difficulty = 'normal';
-    this.themeIndex = 0;
+    this.difficulty = this.save.difficulty || 'normal';
+    this.themeIndex = this.save.themeIndex || 0;
+    this.audio.enabled = !this.save.muted;
     this.ambient = Array.from({ length: 24 }, () => ({
       x: Math.random() * VIRTUAL_WIDTH,
       y: 72 + Math.random() * (VIRTUAL_HEIGHT - 88),
@@ -172,8 +173,12 @@ export class Engine {
       this.state = 'settings';
     } else if (action === 'cycle_theme') {
       this.themeIndex = (this.themeIndex + 1) % THEMES.length;
+      this.save.themeIndex = this.themeIndex;
+      writeSave(this.save);
     } else if (action === 'mute') {
       this.audio.enabled = !this.audio.enabled;
+      this.save.muted = !this.audio.enabled;
+      writeSave(this.save);
     } else if (action === 'pause') {
       if (this.state === 'playing' || this.state === 'paused') {
         this.state = this.state === 'playing' ? 'paused' : 'playing';
@@ -223,6 +228,10 @@ export class Engine {
       return;
     }
 
+    if (this.input.wasPressed('KeyM')) {
+      this._handleAction('mute');
+    }
+
     if (this.input.wasPressed('KeyR')) {
       this._handleAction('restart');
       return;
@@ -249,7 +258,7 @@ export class Engine {
     if (this.input.wasPressed('KeyF', 'ShiftLeft', 'ShiftRight') || this.input.mouse.clicked) {
       this.audio.unlock();
       this.rheostat.triggerPulse(playerOrigin.x, playerOrigin.y);
-      this.audio.jump();
+      this.audio.pulse();
     }
     this.rheostat.update(
       dt,

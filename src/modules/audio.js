@@ -35,6 +35,26 @@ export class AudioEngine {
     this._tone(240, 520, 0.12, 'triangle', 0.09);
   }
 
+  pulse() {
+    this._tone(420, 760, 0.09, 'sine', 0.07);
+  }
+
+  rebound() {
+    this._tone(680, 390, 0.08, 'triangle', 0.07);
+  }
+
+  speedChange() {
+    this._tone(330, 560, 0.11, 'square', 0.05);
+  }
+
+  warning() {
+    this._tone(520, 480, 0.12, 'sawtooth', 0.04);
+  }
+
+  floodgate() {
+    this._tone(140, 75, 0.24, 'sawtooth', 0.07);
+  }
+
   collect() {
     this._tone(520, 980, 0.14, 'sine', 0.08);
   }
