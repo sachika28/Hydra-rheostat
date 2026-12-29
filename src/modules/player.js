@@ -108,18 +108,74 @@ export class Player {
   }
 
   render(ctx) {
-    ctx.fillStyle = PALETTE.playerDark;
-    ctx.fillRect(this.x, this.y + 6, this.w, this.h - 6);
-    ctx.fillStyle = PALETTE.playerBody;
-    ctx.fillRect(this.x + 2, this.y + 8, this.w - 4, this.h - 12);
-    ctx.fillStyle = PALETTE.playerBody;
-    ctx.fillRect(this.x + 3, this.y, this.w - 6, 12);
-    const visorX = this.facing >= 0 ? this.x + this.w - 13 : this.x + 3;
-    ctx.fillStyle = PALETTE.playerVisor;
-    ctx.fillRect(visorX, this.y + 3, 10, 6);
-    const stride = Math.sin(this.runAnim) * 4;
+    const cx = this.x + this.w / 2;
+    const f = this.facing >= 0 ? 1 : -1;
+    const airborne = !this.grounded;
+    const stride = airborne ? 3 : Math.sin(this.runAnim) * 4.5;
+    const bob = airborne ? 0 : Math.abs(Math.sin(this.runAnim)) * -1.8;
+
+    ctx.save();
+    ctx.translate(cx, this.y + this.h);
+    ctx.scale(f, 1);
+
+    // Trailing scarf
+    ctx.fillStyle = '#0ea5e9';
+    ctx.beginPath();
+    ctx.moveTo(-4, -27 + bob);
+    ctx.lineTo(-14 - Math.min(4, Math.abs(this.vx) * 0.015), -23 + bob + (airborne ? 2 : 0));
+    ctx.lineTo(-12, -19 + bob);
+    ctx.lineTo(-3, -22 + bob);
+    ctx.closePath();
+    ctx.fill();
+
+    // Boots / legs
+    ctx.fillStyle = '#3b2c12';
+    ctx.fillRect(-8 - stride * 0.6, -7, 7, 7);
+    ctx.fillRect(1 + stride * 0.6, -7, 7, 7);
+
+    // Overalls / aqueduct engineer coat
+    ctx.fillStyle = '#1d4ed8';
+    ctx.fillRect(-9, -22 + bob, 18, 16);
+    ctx.fillStyle = '#0e7490';
+    ctx.fillRect(-7, -20 + bob, 14, 10);
+
+    // Brass utility belt & buckle
     ctx.fillStyle = PALETTE.brassDark;
-    ctx.fillRect(this.x + 4 + stride, this.y + this.h - 6, 8, 6);
-    ctx.fillRect(this.x + this.w - 12 - stride, this.y + this.h - 6, 8, 6);
+    ctx.fillRect(-10, -12 + bob, 20, 3.5);
+    ctx.fillStyle = PALETTE.brass;
+    ctx.fillRect(-2, -12.5 + bob, 5, 4.5);
+
+    // Small wrench tucked on belt
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(-9, -15 + bob, 3, 6);
+
+    // Head
+    ctx.fillStyle = '#f5cfa0';
+    ctx.fillRect(-7, -33 + bob, 14, 12);
+
+    // Eye / goggles visor
+    ctx.fillStyle = '#0f2331';
+    ctx.fillRect(1, -29 + bob, 6, 4);
+    ctx.fillStyle = PALETTE.playerVisor;
+    ctx.fillRect(2, -28 + bob, 4.5, 2.5);
+
+    // Brass aqueduct engineer hard-hat
+    ctx.fillStyle = PALETTE.brass;
+    ctx.beginPath();
+    ctx.arc(0, -32 + bob, 8.5, Math.PI, 0, false);
+    ctx.closePath();
+    ctx.fill();
+    // Brim
+    ctx.fillStyle = PALETTE.brassDark;
+    ctx.fillRect(-10, -33 + bob, 21, 3);
+    // Headlamp
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(6, -37 + bob, 3.5, 3.5);
+
+    // Arm swing
+    ctx.fillStyle = '#e0a96d';
+    ctx.fillRect(3 - stride * 0.4, -19 + bob, 5, 7);
+
+    ctx.restore();
   }
 }

@@ -29,17 +29,32 @@ export class Hazards {
   }
 
   render(ctx, cameraX, viewWidth) {
-    const glowAlpha = 0.25 + (Math.sin(this.pulse) * 0.5 + 0.5) * 0.25;
+    const glowAlpha = 0.25 + (Math.sin(this.pulse) * 0.5 + 0.5) * 0.2;
     for (const h of this.items) {
       if (h.x + h.w < cameraX - 60 || h.x > cameraX + viewWidth + 60) continue;
-      ctx.fillStyle = `rgba(255, 82, 82, ${glowAlpha.toFixed(2)})`;
-      ctx.fillRect(h.x, h.y - 7, h.w, h.h + 7);
-      ctx.fillStyle = PALETTE.hazard;
-      ctx.fillRect(h.x, h.y, h.w, h.h);
 
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-      for (let sx = h.x; sx < h.x + h.w; sx += 24) {
-        ctx.fillRect(sx, h.y, 10, 6);
+      if (h.h >= 60) {
+        // Aqueduct water basin
+        ctx.fillStyle = `rgba(14, 165, 233, ${glowAlpha.toFixed(2)})`;
+        ctx.fillRect(h.x, h.y - 6, h.w, h.h + 6);
+        ctx.fillStyle = '#0369a1';
+        ctx.fillRect(h.x, h.y, h.w, h.h);
+        ctx.fillStyle = '#38bdf8';
+        for (let sx = h.x; sx < h.x + h.w; sx += 28) {
+          const wave = Math.sin(this.pulse + sx * 0.04) * 3;
+          ctx.fillRect(sx, h.y + wave, 16, 4);
+        }
+      } else {
+        // Energized steam/arc hazard on deck
+        ctx.fillStyle = `rgba(255, 82, 82, ${glowAlpha.toFixed(2)})`;
+        ctx.fillRect(h.x, h.y - 7, h.w, h.h + 7);
+        ctx.fillStyle = PALETTE.hazard;
+        ctx.fillRect(h.x, h.y, h.w, h.h);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        for (let sx = h.x; sx < h.x + h.w; sx += 24) {
+          ctx.fillRect(sx, h.y, 10, 6);
+        }
       }
     }
   }

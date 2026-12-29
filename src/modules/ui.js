@@ -14,6 +14,25 @@ export class UI {
     return null;
   }
 
+  _drawHeart(ctx, x, y, size, filled) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    const s = size;
+    ctx.moveTo(0, s * 0.35);
+    ctx.bezierCurveTo(0, 0, -s, 0, -s, s * 0.38);
+    ctx.bezierCurveTo(-s, s * 0.8, 0, s * 1.15, 0, s * 1.35);
+    ctx.bezierCurveTo(0, s * 1.15, s, s * 0.8, s, s * 0.38);
+    ctx.bezierCurveTo(s, 0, 0, 0, 0, s * 0.35);
+    ctx.closePath();
+    ctx.fillStyle = filled ? '#fb7185' : 'rgba(148, 163, 184, 0.28)';
+    ctx.fill();
+    ctx.strokeStyle = filled ? '#ffe4e6' : 'rgba(148, 163, 184, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   renderHUD(ctx, data) {
     ctx.fillStyle = 'rgba(6, 16, 26, 0.78)';
     ctx.fillRect(14, 14, 420, 42);
@@ -26,10 +45,16 @@ export class UI {
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.fillText(
-      `G0553 · L${data.levelIndex + 1} · Cells ${data.score}/${data.totalCells} · Lives ${data.lives} · ${data.time.toFixed(1)}s`,
+      `G0553 · L${data.levelIndex + 1} · Cells ${data.score}/${data.totalCells} · ${data.time.toFixed(1)}s`,
       26,
       35
     );
+
+    // Hearts
+    const maxLives = 3;
+    for (let i = 0; i < maxLives; i++) {
+      this._drawHeart(ctx, 344 + i * 26, 27, 8, i < data.lives);
+    }
 
     // Rheostat dial bar (top right)
     const barX = VIRTUAL_WIDTH - 196;
