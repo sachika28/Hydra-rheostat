@@ -304,8 +304,48 @@ export class Engine {
       ctx.stroke();
     }
 
+    // Braided aqueduct canals (flowing water behind structure)
+    if (this.level.canals) {
+      for (const canal of this.level.canals) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(14, 116, 144, 0.28)';
+        ctx.lineWidth = canal.width;
+        ctx.beginPath();
+        ctx.moveTo(-20, canal.y1);
+        ctx.bezierCurveTo(
+          VIRTUAL_WIDTH * 0.33,
+          canal.y2,
+          VIRTUAL_WIDTH * 0.66,
+          canal.y3,
+          VIRTUAL_WIDTH + 20,
+          canal.y1
+        );
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.24)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([16, 22]);
+        ctx.lineDashOffset = -this.time * canal.speed * this.rheostat.conveyorMultiplier;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+    }
+
     ctx.save();
     ctx.translate(-Math.round(this.cameraX), 0);
+
+    // Branching / merging conveyor channels and cargo pods
+    if (this.level.channels) {
+      this.conveyors.renderChannels(
+        ctx,
+        this.level.channels,
+        this.level.nodes,
+        this.time,
+        this.rheostat.conveyorMultiplier
+      );
+    }
 
     this.hazards.render(ctx, this.cameraX, VIRTUAL_WIDTH);
 

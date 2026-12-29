@@ -26,6 +26,96 @@ export class Conveyors {
     return 0;
   }
 
+  renderChannels(ctx, channels = [], nodes = [], time = 0, multiplier = 1) {
+    // Draw branching & merging conveyor guide channels
+    for (const ch of channels) {
+      const pts = ch.points;
+      if (!pts || pts.length < 2) continue;
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Outer channel rail
+      ctx.strokeStyle = 'rgba(15, 35, 49, 0.9)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+
+      // Animated dashed flow indicator
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 10]);
+      ctx.lineDashOffset = -time * 42 * multiplier;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Moving cargo pods along polyline
+      const segLengths = [];
+      let totalLen = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+        segLengths.push(len);
+        totalLen += len;
+      }
+
+      const pods = ch.podCount || 1;
+      for (let p = 0; p < pods; p++) {
+        const t = ((time * (ch.speed || 0.2) * multiplier + p / pods) % 1 + 1) % 1;
+        let dist = t * totalLen;
+        let px = pts[0].x;
+        let py = pts[0].y;
+        for (let i = 0; i < segLengths.length; i++) {
+          if (dist <= segLengths[i] || i === segLengths.length - 1) {
+            const frac = segLengths[i] > 0 ? dist / segLengths[i] : 0;
+            px = pts[i].x + (pts[i + 1].x - pts[i].x) * frac;
+            py = pts[i].y + (pts[i + 1].y - pts[i].y) * frac;
+            break;
+          }
+          dist -= segLengths[i];
+        }
+        // Cargo pod capsule
+        ctx.fillStyle = PALETTE.brass;
+        ctx.fillRect(px - 7, py - 5, 14, 10);
+        ctx.strokeStyle = PALETTE.cell;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(px - 7, py - 5, 14, 10);
+      }
+
+      ctx.restore();
+    }
+
+    // Draw splitter / merger nodes
+    for (const n of nodes) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, 11, 0, Math.PI * 2);
+      ctx.fillStyle = '#0c2233';
+      ctx.fill();
+      ctx.strokeStyle = PALETTE.brass;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.cell;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (n.label) {
+        ctx.fillStyle = PALETTE.muted;
+        ctx.font = '600 9px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(n.label, n.x, n.y - 15);
+      }
+      ctx.restore();
+    }
+  }
+
   render(ctx, cameraX, viewWidth, multiplier = 1) {
     for (const c of this.items) {
       if (c.x + c.w < cameraX - 60 || c.x > cameraX + viewWidth + 60) continue;
