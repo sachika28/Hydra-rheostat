@@ -264,7 +264,17 @@ export class Engine {
     if (this.state !== 'playing') return;
     this.hazards.update(dt, this.rheostat.hazardIntensity);
 
-    const solids = this.level.platforms.concat(this.level.conveyors);
+    const lockSolids = [];
+    if (this.level.floodgates) {
+      for (const fg of this.level.floodgates) {
+        if (!fg.cycle) continue;
+        const phase = (this.time + (fg.phaseOffset || 0)) % fg.cycle;
+        if (phase >= fg.openTime) {
+          lockSolids.push(fg);
+        }
+      }
+    }
+    const solids = this.level.platforms.concat(this.level.conveyors, lockSolids);
     const push = this.conveyors.getPushVelocity(this.player, mult);
     this.player.update(dt, this.input, solids, push, this.audio, (x, y, c) =>
       this._spawnDust(x, y, c)
@@ -478,11 +488,38 @@ export class Engine {
       ctx.fill();
     }
 
-    // Floodgates from level data
+    // Floodgates from level data (silted cycling locks flash & rumble >= 1.5s before moving)
     if (this.level.floodgates) {
-      const open = this.conveyors.delivered >= this.conveyors.required;
+      const exitOpen = this.conveyors.delivered >= this.conveyors.required;
       for (const fg of this.level.floodgates) {
-        if (open) continue;
+        if (fg.cycle) {
+          const phase = (this.time + (fg.phaseOffset || 0)) % fg.cycle;
+          const warn = fg.warnTime || 1.5;
+          const closed = phase >= fg.openTime;
+          const warning =
+            (!closed && fg.openTime - phase <= warn) ||
+            (closed && fg.cycle - phase <= warn);
+          const shake = warning ? Math.sin(this.time * 48) * 2.5 : 0;
+          const flash = warning && Math.sin(this.time * 16) > 0;
+
+          if (closed || warning) {
+            ctx.save();
+            ctx.fillStyle = closed
+              ? flash
+                ? '#fbbf24'
+                : '#855a27'
+              : flash
+                ? 'rgba(251, 191, 36, 0.75)'
+                : 'rgba(212, 161, 79, 0.25)';
+            ctx.fillRect(fg.x + shake, fg.y, fg.w, fg.h);
+            ctx.strokeStyle = warning ? '#ff5252' : '#d4a14f';
+            ctx.lineWidth = warning ? 2 : 1;
+            ctx.strokeRect(fg.x + shake, fg.y, fg.w, fg.h);
+            ctx.restore();
+          }
+          continue;
+        }
+        if (exitOpen) continue;
         ctx.fillStyle = 'rgba(212, 161, 79, 0.85)';
         ctx.fillRect(fg.x, fg.y, fg.w, fg.h);
         ctx.fillStyle = '#0c2233';
