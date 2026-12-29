@@ -47,7 +47,12 @@ export class Engine {
   }
 
   _syncLevelEntities() {
-    const req = this.level.channels && this.level.channels.length > 0 ? 4 : 0;
+    const req =
+      typeof this.level.requiredPods === 'number'
+        ? this.level.requiredPods
+        : this.level.channels && this.level.channels.length > 0
+          ? 4
+          : 0;
     this.conveyors.setItems(this.level.conveyors, this.level.channels || [], req);
     this.rheostat.setCoilNodes(
       this.level.conveyors,
@@ -452,6 +457,20 @@ export class Engine {
       ctx.arc(cell.x - 2, cell.y + bob - 2, cell.r * 0.4, 0, Math.PI * 2);
       ctx.fillStyle = PALETTE.cellCore;
       ctx.fill();
+    }
+
+    // Floodgates from level data
+    if (this.level.floodgates) {
+      const open = this.conveyors.delivered >= this.conveyors.required;
+      for (const fg of this.level.floodgates) {
+        if (open) continue;
+        ctx.fillStyle = 'rgba(212, 161, 79, 0.85)';
+        ctx.fillRect(fg.x, fg.y, fg.w, fg.h);
+        ctx.fillStyle = '#0c2233';
+        for (let gy = fg.y + 8; gy < fg.y + fg.h - 6; gy += 16) {
+          ctx.fillRect(fg.x + 2, gy, fg.w - 4, 6);
+        }
+      }
     }
 
     const g = this.level.goal;
