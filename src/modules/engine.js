@@ -49,7 +49,11 @@ export class Engine {
   _syncLevelEntities() {
     const req = this.level.channels && this.level.channels.length > 0 ? 4 : 0;
     this.conveyors.setItems(this.level.conveyors, this.level.channels || [], req);
-    this.rheostat.setCoilNodes(this.level.conveyors, this.level.channels || []);
+    this.rheostat.setCoilNodes(
+      this.level.conveyors,
+      this.level.channels || [],
+      this.level.bumpers || []
+    );
     this.hazards.setItems(this.level.hazards);
   }
 
@@ -196,18 +200,28 @@ export class Engine {
     if (this.state !== 'playing') return;
 
     this.time += dt;
+    const playerOrigin = {
+      x: this.player.x + this.player.w / 2,
+      y: this.player.y + this.player.h / 2,
+      camX: this.cameraX,
+    };
     if (this.input.wasPressed('KeyF', 'ShiftLeft', 'ShiftRight') || this.input.mouse.clicked) {
       this.audio.unlock();
-      this.rheostat.triggerPulse(
-        this.player.x + this.player.w / 2,
-        this.player.y + this.player.h / 2
-      );
+      this.rheostat.triggerPulse(playerOrigin.x, playerOrigin.y);
       this.audio.jump();
     }
-    this.rheostat.update(dt, this.input, (nx, ny) => {
-      this.audio.collect();
-      this._spawnDust(nx, ny, 8, PALETTE.cell);
-    });
+    this.rheostat.update(
+      dt,
+      this.input,
+      playerOrigin,
+      (nx, ny) => {
+        this.audio.collect();
+        this._spawnDust(nx, ny, 8, PALETTE.goal);
+      },
+      (fx, fy) => {
+        this._spawnDust(fx, fy, 4, PALETTE.muted);
+      }
+    );
     const mult = this.rheostat.conveyorMultiplier;
     this.conveyors.update(
       dt,
@@ -399,7 +413,14 @@ export class Engine {
     }
 
     this.conveyors.render(ctx, this.cameraX, VIRTUAL_WIDTH, this.rheostat.conveyorMultiplier);
-    this.rheostat.render(ctx, this.cameraX, VIRTUAL_WIDTH);
+    this.rheostat.render(
+      ctx,
+      this.cameraX,
+      VIRTUAL_WIDTH,
+      this.state === 'playing'
+        ? { x: this.player.x + this.player.w / 2, y: this.player.y + this.player.h / 2 }
+        : null
+    );
 
     const bob = Math.sin(performance.now() * 0.005) * 4;
     for (const cell of this.level.cells) {

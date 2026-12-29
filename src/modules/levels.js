@@ -105,6 +105,13 @@ export function createLevel(index = 0) {
       { x: 480, y: 378, label: 'B' },
       { x: 695, y: 294, label: 'MERGE' },
     ],
+    bumpers: [
+      // Angled brass reflector walls for indirect pulse shots
+      { x1: 310, y1: 112, x2: 404, y2: 146 },
+      { x1: 590, y1: 132, x2: 660, y2: 192 },
+      { x1: 245, y1: 344, x2: 332, y2: 378 },
+      { x1: 608, y1: 376, x2: 690, y2: 342 },
+    ],
     hazards: [
       // Water basin across bottom gaps
       { x: 166, y: 500, w: 620, h: 40 },
