@@ -275,9 +275,9 @@ export class UI {
       btnAction = 'home';
     } else if (state === 'settings') {
       title = 'SETTINGS';
-      subtitle = `Audio: ${data.muted ? 'MUTED' : 'ON'} · Use the HUD Mute button to toggle`;
-      btnLabel = 'CLOSE';
-      btnAction = 'resume';
+      subtitle = `Audio: ${data.muted ? 'MUTED' : 'ON'} · Theme: ${data.themeName || 'DELTA'} · Click below to cycle theme`;
+      btnLabel = `THEME: ${data.themeName || 'DELTA'}`;
+      btnAction = 'cycle_theme';
     } else if (state === 'level_complete') {
       title = 'LEVEL COMPLETE';
       subtitle = `Score: ${data.score} · Time: ${data.time.toFixed(1)}s`;

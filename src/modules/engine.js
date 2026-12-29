@@ -1,4 +1,4 @@
-import { VIRTUAL_WIDTH, VIRTUAL_HEIGHT, PALETTE } from '../constants.js';
+import { VIRTUAL_WIDTH, VIRTUAL_HEIGHT, PALETTE, DIFFICULTY_PROFILES, THEMES } from '../constants.js';
 import { Input } from './input.js';
 import { AudioEngine } from './audio.js';
 import { loadSave, writeSave } from './save.js';
@@ -34,6 +34,15 @@ export class Engine {
     // home | playing | paused | levels | help | settings | highscores | level_complete | win | lose
     this.state = 'home';
     this.difficulty = 'normal';
+    this.themeIndex = 0;
+    this.ambient = Array.from({ length: 24 }, () => ({
+      x: Math.random() * VIRTUAL_WIDTH,
+      y: 72 + Math.random() * (VIRTUAL_HEIGHT - 88),
+      vx: 16 + Math.random() * 28,
+      vy: (Math.random() - 0.5) * 10,
+      size: 1.5 + Math.random() * 2,
+      kind: Math.random() > 0.45 ? 'spray' : 'silt',
+    }));
     this.score = 0;
     this.totalScore = 0;
     this.time = 0;
@@ -161,6 +170,8 @@ export class Engine {
       this.state = 'help';
     } else if (action === 'settings') {
       this.state = 'settings';
+    } else if (action === 'cycle_theme') {
+      this.themeIndex = (this.themeIndex + 1) % THEMES.length;
     } else if (action === 'mute') {
       this.audio.enabled = !this.audio.enabled;
     } else if (action === 'pause') {
@@ -252,7 +263,8 @@ export class Engine {
         this._spawnDust(fx, fy, 4, PALETTE.muted);
       }
     );
-    const mult = this.rheostat.conveyorMultiplier;
+    const diff = DIFFICULTY_PROFILES[this.difficulty] || DIFFICULTY_PROFILES.normal;
+    const mult = this.rheostat.conveyorMultiplier * diff.podSpeedMult;
     this.conveyors.update(
       dt,
       mult,
@@ -389,14 +401,15 @@ export class Engine {
 
   _render() {
     const ctx = this.ctx;
+    const theme = THEMES[this.themeIndex] || THEMES[0];
     const grad = ctx.createLinearGradient(0, 0, 0, VIRTUAL_HEIGHT);
-    grad.addColorStop(0, PALETTE.skyTop);
-    grad.addColorStop(1, PALETTE.skyBottom);
+    grad.addColorStop(0, theme.skyTop);
+    grad.addColorStop(1, theme.skyBottom);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);
 
     // Parallax grid
-    ctx.strokeStyle = PALETTE.gridLine;
+    ctx.strokeStyle = theme.grid;
     ctx.lineWidth = 1;
     const grid = 48;
     const offsetX = -((this.cameraX * 0.35) % grid);
@@ -632,6 +645,7 @@ export class Engine {
       bestTime: this.save.bestTime,
       unlockedLevel: this.save.unlockedLevel,
       difficulty: this.difficulty,
+      themeName: (THEMES[this.themeIndex] || THEMES[0]).name,
     };
 
     this.ui.renderHUD(ctx, uiData, this.input.mouse);
