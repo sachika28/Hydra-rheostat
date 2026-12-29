@@ -137,6 +137,20 @@ export class Engine {
     if (action === 'start') {
       this.loadLevel(0, true);
       this.state = 'playing';
+    } else if (action === 'home') {
+      this.state = 'home';
+    } else if (action === 'levels') {
+      this.state = 'levels';
+    } else if (action === 'help') {
+      this.state = 'help';
+    } else if (action === 'settings') {
+      this.state = 'settings';
+    } else if (action === 'mute') {
+      this.audio.enabled = !this.audio.enabled;
+    } else if (action === 'pause') {
+      if (this.state === 'playing' || this.state === 'paused') {
+        this.state = this.state === 'playing' ? 'paused' : 'playing';
+      }
     } else if (action === 'resume') {
       this.state = 'playing';
     } else if (action === 'next_level') {
@@ -479,10 +493,12 @@ export class Engine {
       lives: this.player.lives,
       time: this.time,
       rheostat: this.rheostat.value,
+      nodeSettings: this.rheostat.coilNodes.map((n) => n.setting + 1),
+      muted: !this.audio.enabled,
       bestScore: this.save.bestScore,
     };
 
-    this.ui.renderHUD(ctx, uiData);
+    this.ui.renderHUD(ctx, uiData, this.input.mouse);
     this.ui.renderScreen(ctx, this.state, uiData, this.input.mouse);
   }
 }
