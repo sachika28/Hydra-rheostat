@@ -287,6 +287,20 @@ export class Engine {
       this._spawnDust(x, y, c)
     );
 
+    // Silt patches slow the player down when standing on them
+    if (this.level.siltPatches && this.player.grounded) {
+      for (const sp of this.level.siltPatches) {
+        if (
+          this.player.x + this.player.w > sp.x &&
+          this.player.x < sp.x + sp.w &&
+          Math.abs(this.player.y + this.player.h - (sp.y + sp.h)) <= 8
+        ) {
+          this.player.vx *= 0.84;
+          break;
+        }
+      }
+    }
+
     // Collect cells
     const px = this.player.x + this.player.w / 2;
     const py = this.player.y + this.player.h / 2;
@@ -445,6 +459,18 @@ export class Engine {
       ctx.fillStyle = PALETTE.brass;
       for (let rx = p.x + 16; rx < p.x + p.w - 12; rx += 48) {
         ctx.fillRect(rx, p.y + 11, 5, 5);
+      }
+    }
+
+    // Silt patches on platforms
+    if (this.level.siltPatches) {
+      for (const sp of this.level.siltPatches) {
+        ctx.fillStyle = '#7c5c38';
+        ctx.fillRect(sp.x, sp.y, sp.w, sp.h);
+        ctx.fillStyle = '#a37b4b';
+        for (let sx = sp.x + 6; sx < sp.x + sp.w - 6; sx += 18) {
+          ctx.fillRect(sx, sp.y + 1, 8, 3);
+        }
       }
     }
 

@@ -159,7 +159,7 @@ export class Conveyors {
           }
         }
       }
-      if (this.warnings.length >= 2) break;
+      if (this.warnings.length >= 4) break;
     }
   }
 
