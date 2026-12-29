@@ -274,7 +274,14 @@ export class Engine {
         }
       }
     }
-    const solids = this.level.platforms.concat(this.level.conveyors, lockSolids);
+    const movingSolids = [];
+    if (this.level.movingPlatforms) {
+      for (const mp of this.level.movingPlatforms) {
+        const x = mp.x + Math.sin(this.time * mp.speed + (mp.phase || 0)) * mp.rangeX;
+        movingSolids.push({ x, y: mp.y, w: mp.w, h: mp.h });
+      }
+    }
+    const solids = this.level.platforms.concat(this.level.conveyors, lockSolids, movingSolids);
     const push = this.conveyors.getPushVelocity(this.player, mult);
     this.player.update(dt, this.input, solids, push, this.audio, (x, y, c) =>
       this._spawnDust(x, y, c)
@@ -438,6 +445,20 @@ export class Engine {
       ctx.fillStyle = PALETTE.brass;
       for (let rx = p.x + 16; rx < p.x + p.w - 12; rx += 48) {
         ctx.fillRect(rx, p.y + 11, 5, 5);
+      }
+    }
+
+    // Moving platforms over water
+    if (this.level.movingPlatforms) {
+      for (const mp of this.level.movingPlatforms) {
+        const mx = mp.x + Math.sin(this.time * mp.speed + (mp.phase || 0)) * mp.rangeX;
+        ctx.fillStyle = PALETTE.platformFill;
+        ctx.fillRect(mx, mp.y, mp.w, mp.h);
+        ctx.fillStyle = PALETTE.cell;
+        ctx.fillRect(mx, mp.y, mp.w, 4);
+        ctx.strokeStyle = PALETTE.brass;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(mx + 1, mp.y + 1, mp.w - 2, mp.h - 2);
       }
     }
 
