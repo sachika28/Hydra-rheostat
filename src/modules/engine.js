@@ -31,8 +31,9 @@ export class Engine {
     this.player = new Player(this.level.spawn.x, this.level.spawn.y);
     this._syncLevelEntities();
 
-    // home | playing | paused | level_complete | win | lose
+    // home | playing | paused | levels | help | settings | highscores | level_complete | win | lose
     this.state = 'home';
+    this.difficulty = 'normal';
     this.score = 0;
     this.totalScore = 0;
     this.time = 0;
@@ -146,6 +147,16 @@ export class Engine {
       this.state = 'home';
     } else if (action === 'levels') {
       this.state = 'levels';
+    } else if (action === 'highscores') {
+      this.state = 'highscores';
+    } else if (action.startsWith('diff_')) {
+      this.difficulty = action.slice(5);
+    } else if (action.startsWith('select_lvl_')) {
+      const idx = Number(action.slice(11));
+      if (Number.isFinite(idx)) {
+        this.loadLevel(idx, true);
+        this.state = 'playing';
+      }
     } else if (action === 'help') {
       this.state = 'help';
     } else if (action === 'settings') {
@@ -618,6 +629,9 @@ export class Engine {
       nodeSettings: this.rheostat.coilNodes.map((n) => n.setting + 1),
       muted: !this.audio.enabled,
       bestScore: this.save.bestScore,
+      bestTime: this.save.bestTime,
+      unlockedLevel: this.save.unlockedLevel,
+      difficulty: this.difficulty,
     };
 
     this.ui.renderHUD(ctx, uiData, this.input.mouse);

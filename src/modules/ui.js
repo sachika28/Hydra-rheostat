@@ -133,10 +133,136 @@ export class UI {
     let accent = PALETTE.cell;
 
     if (state === 'home') {
-      title = 'HYDRA RHEOSTAT';
-      subtitle = `G0553 · ${data.levelName} · Best Score: ${data.bestScore}`;
-      btnLabel = 'PLAY';
-      btnAction = 'start';
+      ctx.fillStyle = PALETTE.cell;
+      ctx.font = '700 42px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText('HYDRA RHEOSTAT', VIRTUAL_WIDTH / 2, 134);
+
+      ctx.fillStyle = PALETTE.text;
+      ctx.font = '500 14px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(
+        'Bank pulses off angled bumpers to tune conveyor coil nodes, prevent pod collisions, and unlock the aqueduct gates.',
+        VIRTUAL_WIDTH / 2,
+        172
+      );
+
+      // Difficulty selector (Easy / Normal / Hard)
+      const diffs = ['easy', 'normal', 'hard'];
+      const diffW = 92;
+      const diffGap = 10;
+      const totalDiffW = diffs.length * diffW + (diffs.length - 1) * diffGap;
+      let dx = VIRTUAL_WIDTH / 2 - totalDiffW / 2;
+      const dy = 208;
+      for (const df of diffs) {
+        const active = data.difficulty === df;
+        const hovered = mouse.x >= dx && mouse.x <= dx + diffW && mouse.y >= dy && mouse.y <= dy + 32;
+        this.buttons.push({ x: dx, y: dy, w: diffW, h: 32, action: `diff_${df}` });
+        ctx.fillStyle = active ? PALETTE.brass : hovered ? 'rgba(34, 211, 238, 0.25)' : 'rgba(14, 41, 61, 0.9)';
+        ctx.fillRect(dx, dy, diffW, 32);
+        ctx.strokeStyle = active ? '#fff' : PALETTE.brass;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(dx, dy, diffW, 32);
+        ctx.fillStyle = active ? '#06101a' : PALETTE.text;
+        ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText(df.toUpperCase(), dx + diffW / 2, dy + 16);
+        dx += diffW + diffGap;
+      }
+
+      // Main action buttons
+      const mainBtns = [
+        { label: 'START', action: 'start', accent: PALETTE.goal },
+        { label: 'CHOOSE LEVELS', action: 'levels', accent: PALETTE.cell },
+        { label: 'HIGH SCORE', action: 'highscores', accent: PALETTE.brass },
+        { label: 'HELP', action: 'help', accent: PALETTE.cell },
+      ];
+      const bw = 180;
+      const bh = 38;
+      let rowY = 266;
+      for (let i = 0; i < mainBtns.length; i++) {
+        const mb = mainBtns[i];
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const x = VIRTUAL_WIDTH / 2 + (col === 0 ? -bw - 10 : 10);
+        const y = rowY + row * (bh + 14);
+        const hovered = mouse.x >= x && mouse.x <= x + bw && mouse.y >= y && mouse.y <= y + bh;
+        this.buttons.push({ x, y, w: bw, h: bh, action: mb.action });
+        ctx.fillStyle = hovered ? mb.accent : 'rgba(14, 41, 61, 0.95)';
+        ctx.fillRect(x, y, bw, bh);
+        ctx.strokeStyle = mb.accent;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, bw, bh);
+        ctx.fillStyle = hovered ? '#06101a' : PALETTE.text;
+        ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText(mb.label, x + bw / 2, y + bh / 2);
+      }
+
+      ctx.fillStyle = PALETTE.muted;
+      ctx.font = '500 12px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(
+        'Controls: A/D or Arrows Move · W/Up/Space Jump · Mouse or Q/E Aim · Click/F Pulse · P Pause · R Restart',
+        VIRTUAL_WIDTH / 2,
+        406
+      );
+      ctx.textAlign = 'left';
+      return;
+    }
+
+    if (state === 'levels') {
+      ctx.fillStyle = PALETTE.cell;
+      ctx.font = '700 32px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText('CHOOSE LEVEL', VIRTUAL_WIDTH / 2, 134);
+
+      const unlocked = data.unlockedLevel || 0;
+      const cw = 136;
+      const ch = 82;
+      const gap = 14;
+      const totalW = 5 * cw + 4 * gap;
+      let cx = VIRTUAL_WIDTH / 2 - totalW / 2;
+      const cy = 186;
+      for (let i = 0; i < 5; i++) {
+        const isUnlocked = i <= unlocked;
+        const hovered = isUnlocked && mouse.x >= cx && mouse.x <= cx + cw && mouse.y >= cy && mouse.y <= cy + ch;
+        if (isUnlocked) {
+          this.buttons.push({ x: cx, y: cy, w: cw, h: ch, action: `select_lvl_${i}` });
+        }
+        ctx.fillStyle = isUnlocked
+          ? hovered
+            ? PALETTE.cell
+            : 'rgba(14, 41, 61, 0.95)'
+          : 'rgba(15, 23, 42, 0.7)';
+        ctx.fillRect(cx, cy, cw, ch);
+        ctx.strokeStyle = isUnlocked ? PALETTE.cell : 'rgba(148, 163, 184, 0.3)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(cx, cy, cw, ch);
+
+        ctx.fillStyle = hovered ? '#06101a' : isUnlocked ? PALETTE.text : PALETTE.muted;
+        ctx.font = '700 16px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText(`SECTOR 0${i + 1}`, cx + cw / 2, cy + 30);
+        ctx.font = '600 11px "Segoe UI", system-ui, sans-serif';
+        ctx.fillText(isUnlocked ? 'PLAY / REPLAY' : 'LOCKED', cx + cw / 2, cy + 56);
+        cx += cw + gap;
+      }
+
+      const bx = VIRTUAL_WIDTH / 2 - 90;
+      const by = 312;
+      const hovBack = mouse.x >= bx && mouse.x <= bx + 180 && mouse.y >= by && mouse.y <= by + 40;
+      this.buttons.push({ x: bx, y: by, w: 180, h: 40, action: 'home' });
+      ctx.fillStyle = hovBack ? PALETTE.cell : 'rgba(14, 41, 61, 0.95)';
+      ctx.fillRect(bx, by, 180, 40);
+      ctx.strokeStyle = PALETTE.cell;
+      ctx.strokeRect(bx, by, 180, 40);
+      ctx.fillStyle = hovBack ? '#06101a' : PALETTE.text;
+      ctx.font = '700 14px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText('BACK', VIRTUAL_WIDTH / 2, by + 20);
+      ctx.textAlign = 'left';
+      return;
+    }
+
+    if (state === 'highscores') {
+      title = 'HIGH SCORES';
+      subtitle = `Best Score: ${data.bestScore} · Best Time: ${data.bestTime !== null ? `${data.bestTime.toFixed(1)}s` : '—'} · Unlocked: ${(data.unlockedLevel || 0) + 1}/5`;
+      btnLabel = 'BACK';
+      btnAction = 'home';
+      accent = PALETTE.brass;
     } else if (state === 'paused') {
       title = 'PAUSED';
       subtitle = 'Press P / ESC to resume or click below';
@@ -146,12 +272,7 @@ export class UI {
       title = 'HELP & CONTROLS';
       subtitle = 'Move: A/D or Arrows · Jump: W/Up/Space · Aim: Mouse or Q/E · Pulse: Click/F · Restart: R';
       btnLabel = 'CLOSE';
-      btnAction = 'resume';
-    } else if (state === 'levels') {
-      title = 'SECTORS';
-      subtitle = `Current: Level ${data.levelIndex + 1} of 5 · More sectors unlock as you advance`;
-      btnLabel = 'BACK';
-      btnAction = 'resume';
+      btnAction = 'home';
     } else if (state === 'settings') {
       title = 'SETTINGS';
       subtitle = `Audio: ${data.muted ? 'MUTED' : 'ON'} · Use the HUD Mute button to toggle`;
