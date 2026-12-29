@@ -4,14 +4,100 @@ export class Conveyors {
   constructor(items = []) {
     this.items = items;
     this.phase = 0;
+    this.pods = [];
+    this.channels = [];
+    this.delivered = 0;
+    this.required = 4;
   }
 
-  setItems(items = []) {
+  setItems(items = [], channels = [], requiredPods = 4) {
     this.items = items;
+    this.channels = channels || [];
+    this.delivered = 0;
+    this.required = requiredPods;
+    this._resetPods();
   }
 
-  update(dt, multiplier = 1) {
+  _resetPods() {
+    this.pods = [];
+    this.channels.forEach((ch, chIdx) => {
+      const count = ch.podCount || 1;
+      for (let i = 0; i < count; i++) {
+        this.pods.push({
+          channelIndex: chIdx,
+          progress: (i * 0.45) % 0.9,
+          speed: ch.speed || 0.18,
+          x: ch.points[0].x,
+          y: ch.points[0].y,
+          respawnCooldown: 0,
+        });
+      }
+    });
+  }
+
+  _pointOnChannel(pts, t) {
+    const segLengths = [];
+    let totalLen = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+      segLengths.push(len);
+      totalLen += len;
+    }
+    let dist = Math.max(0, Math.min(1, t)) * totalLen;
+    for (let i = 0; i < segLengths.length; i++) {
+      if (dist <= segLengths[i] || i === segLengths.length - 1) {
+        const frac = segLengths[i] > 0 ? dist / segLengths[i] : 0;
+        return {
+          x: pts[i].x + (pts[i + 1].x - pts[i].x) * frac,
+          y: pts[i].y + (pts[i + 1].y - pts[i].y) * frac,
+        };
+      }
+      dist -= segLengths[i];
+    }
+    return { x: pts[0].x, y: pts[0].y };
+  }
+
+  update(dt, multiplier = 1, onCollide = null, onDeliver = null) {
     this.phase += dt * 80 * multiplier;
+
+    // Move active cargo pods along fixed routes
+    for (const pod of this.pods) {
+      if (pod.respawnCooldown > 0) {
+        pod.respawnCooldown -= dt;
+        continue;
+      }
+      const ch = this.channels[pod.channelIndex];
+      if (!ch || !ch.points || ch.points.length < 2) continue;
+      pod.progress += pod.speed * multiplier * dt;
+      if (pod.progress >= 1) {
+        pod.progress = 0;
+        this.delivered += 1;
+        if (onDeliver) onDeliver(pod.x, pod.y);
+      }
+      const pos = this._pointOnChannel(ch.points, pod.progress);
+      pod.x = pos.x;
+      pod.y = pos.y;
+    }
+
+    // Check confluence collisions between pods on different routes
+    for (let i = 0; i < this.pods.length; i++) {
+      const a = this.pods[i];
+      if (a.respawnCooldown > 0) continue;
+      for (let j = i + 1; j < this.pods.length; j++) {
+        const b = this.pods[j];
+        if (b.respawnCooldown > 0 || a.channelIndex === b.channelIndex) continue;
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        if (dist < 18) {
+          const cx = (a.x + b.x) / 2;
+          const cy = (a.y + b.y) / 2;
+          a.progress = 0;
+          b.progress = 0.25;
+          a.respawnCooldown = 0.8;
+          b.respawnCooldown = 0.8;
+          if (onCollide) onCollide(cx, cy);
+        }
+      }
+    }
   }
 
   getPushVelocity(entity, multiplier = 1) {
@@ -55,37 +141,19 @@ export class Conveyors {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Moving cargo pods along polyline
-      const segLengths = [];
-      let totalLen = 0;
-      for (let i = 0; i < pts.length - 1; i++) {
-        const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
-        segLengths.push(len);
-        totalLen += len;
-      }
-
-      const pods = ch.podCount || 1;
-      for (let p = 0; p < pods; p++) {
-        const t = ((time * (ch.speed || 0.2) * multiplier + p / pods) % 1 + 1) % 1;
-        let dist = t * totalLen;
-        let px = pts[0].x;
-        let py = pts[0].y;
-        for (let i = 0; i < segLengths.length; i++) {
-          if (dist <= segLengths[i] || i === segLengths.length - 1) {
-            const frac = segLengths[i] > 0 ? dist / segLengths[i] : 0;
-            px = pts[i].x + (pts[i + 1].x - pts[i].x) * frac;
-            py = pts[i].y + (pts[i + 1].y - pts[i].y) * frac;
-            break;
-          }
-          dist -= segLengths[i];
-        }
-        // Cargo pod capsule
-        ctx.fillStyle = PALETTE.brass;
-        ctx.fillRect(px - 7, py - 5, 14, 10);
-        ctx.strokeStyle = PALETTE.cell;
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(px - 7, py - 5, 14, 10);
-      }
+      // Draw active simulated cargo pods
+    for (const pod of this.pods) {
+      if (pod.respawnCooldown > 0) continue;
+      ctx.save();
+      ctx.fillStyle = PALETTE.brass;
+      ctx.fillRect(pod.x - 8, pod.y - 6, 16, 12);
+      ctx.strokeStyle = PALETTE.cell;
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(pod.x - 8, pod.y - 6, 16, 12);
+      ctx.fillStyle = PALETTE.cellCore;
+      ctx.fillRect(pod.x - 2, pod.y - 2, 4, 4);
+      ctx.restore();
+    }
 
       ctx.restore();
     }

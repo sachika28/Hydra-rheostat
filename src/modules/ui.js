@@ -35,17 +35,18 @@ export class UI {
 
   renderHUD(ctx, data) {
     ctx.fillStyle = 'rgba(6, 16, 26, 0.78)';
-    ctx.fillRect(14, 14, 420, 42);
+    ctx.fillRect(14, 14, 495, 42);
     ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
     ctx.lineWidth = 1;
-    ctx.strokeRect(14, 14, 420, 42);
+    ctx.strokeRect(14, 14, 495, 42);
 
     ctx.fillStyle = PALETTE.text;
     ctx.font = '600 13px "Segoe UI", system-ui, sans-serif';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
+    const podText = data.required > 0 ? ` · Pods ${Math.min(data.delivered, data.required)}/${data.required}` : '';
     ctx.fillText(
-      `G0553 · L${data.levelIndex + 1} · Cells ${data.score}/${data.totalCells} · ${data.time.toFixed(1)}s`,
+      `G0553 · L${data.levelIndex + 1} · Cells ${data.score}/${data.totalCells}${podText} · ${data.time.toFixed(1)}s`,
       26,
       35
     );
@@ -53,7 +54,7 @@ export class UI {
     // Hearts
     const maxLives = 3;
     for (let i = 0; i < maxLives; i++) {
-      this._drawHeart(ctx, 344 + i * 26, 27, 8, i < data.lives);
+      this._drawHeart(ctx, 424 + i * 26, 27, 8, i < data.lives);
     }
 
     // Rheostat dial bar (top right)

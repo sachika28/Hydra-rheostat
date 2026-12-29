@@ -47,7 +47,8 @@ export class Engine {
   }
 
   _syncLevelEntities() {
-    this.conveyors.setItems(this.level.conveyors);
+    const req = this.level.channels && this.level.channels.length > 0 ? 4 : 0;
+    this.conveyors.setItems(this.level.conveyors, this.level.channels || [], req);
     this.hazards.setItems(this.level.hazards);
   }
 
@@ -196,7 +197,25 @@ export class Engine {
     this.time += dt;
     this.rheostat.update(dt, this.input);
     const mult = this.rheostat.conveyorMultiplier;
-    this.conveyors.update(dt, mult);
+    this.conveyors.update(
+      dt,
+      mult,
+      (cx, cy) => {
+        this.player.lives -= 1;
+        this._spawnDust(cx, cy, 14, PALETTE.hazard);
+        if (this.player.lives <= 0) {
+          this.state = 'lose';
+          this.audio.lose();
+        } else {
+          this.audio.hurt();
+        }
+      },
+      (dx, dy) => {
+        this.audio.collect();
+        this._spawnDust(dx, dy, 8, PALETTE.goal);
+      }
+    );
+    if (this.state !== 'playing') return;
     this.hazards.update(dt, this.rheostat.hazardIntensity);
 
     const solids = this.level.platforms.concat(this.level.conveyors);
@@ -236,9 +255,11 @@ export class Engine {
       return;
     }
 
-    // Goal check
+    // Goal check (exit unlocks after required pods are delivered)
+    const exitOpen = this.conveyors.delivered >= this.conveyors.required;
     const g = this.level.goal;
     if (
+      exitOpen &&
       this.player.x < g.x + g.w &&
       this.player.x + this.player.w > g.x &&
       this.player.y < g.y + g.h &&
@@ -384,15 +405,22 @@ export class Engine {
     }
 
     const g = this.level.goal;
-    ctx.fillStyle = 'rgba(52, 211, 153, 0.18)';
+    const exitOpen = this.conveyors.delivered >= this.conveyors.required;
+    const gateColor = exitOpen ? PALETTE.goal : PALETTE.brass;
+    ctx.fillStyle = exitOpen ? 'rgba(52, 211, 153, 0.2)' : 'rgba(212, 161, 79, 0.14)';
     ctx.fillRect(g.x - 6, g.y - 6, g.w + 12, g.h + 6);
-    ctx.strokeStyle = PALETTE.goal;
+    ctx.strokeStyle = gateColor;
     ctx.lineWidth = 3;
     ctx.strokeRect(g.x, g.y, g.w, g.h);
-    ctx.fillStyle = PALETTE.goal;
+    ctx.fillStyle = gateColor;
     ctx.fillRect(g.x + 8, g.y + 10, g.w - 16, g.h - 10);
     ctx.fillStyle = '#072219';
     ctx.fillRect(g.x + 14, g.y + 18, g.w - 28, g.h - 18);
+    if (!exitOpen) {
+      ctx.fillStyle = PALETTE.brass;
+      ctx.fillRect(g.x + 14, g.y + 34, g.w - 28, 6);
+      ctx.fillRect(g.x + 14, g.y + 54, g.w - 28, 6);
+    }
 
     this.player.render(ctx);
 
@@ -410,6 +438,8 @@ export class Engine {
       levelName: this.level.name,
       score: this.state === 'win' ? this.totalScore : this.score,
       totalCells: this.level.cells.length,
+      delivered: this.conveyors.delivered,
+      required: this.conveyors.required,
       lives: this.player.lives,
       time: this.time,
       rheostat: this.rheostat.value,
