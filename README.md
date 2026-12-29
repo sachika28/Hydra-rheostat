@@ -37,3 +37,8 @@ On phones and tablets, on-screen touch buttons (`◀`, `▶`, `F`, `▲`) appear
 Start a local static server from the project root and open the URL in your browser:
 
 
+```bash
+python -m http.server 8000
+```
+
+Then visit `http://localhost:8000`.
