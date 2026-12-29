@@ -5,6 +5,7 @@ const DEFAULT_SAVE = {
   bestTime: null,
   unlockedLevel: 0,
   muted: false,
+  reducedMotion: false,
   difficulty: 'normal',
   themeIndex: 0,
 };
@@ -19,6 +20,7 @@ export function loadSave() {
       bestTime: Number.isFinite(parsed.bestTime) ? parsed.bestTime : null,
       unlockedLevel: Number.isFinite(parsed.unlockedLevel) ? parsed.unlockedLevel : 0,
       muted: Boolean(parsed.muted),
+      reducedMotion: Boolean(parsed.reducedMotion),
       difficulty: typeof parsed.difficulty === 'string' ? parsed.difficulty : 'normal',
       themeIndex: Number.isFinite(parsed.themeIndex) ? parsed.themeIndex : 0,
     };

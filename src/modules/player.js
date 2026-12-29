@@ -23,6 +23,8 @@ export class Player {
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
     this.runAnim = 0;
+    this.scaleX = 1;
+    this.scaleY = 1;
     if (resetLives) this.lives = this.maxLives;
   }
 
@@ -63,6 +65,8 @@ export class Player {
       this.grounded = false;
       this.coyoteTimer = 0;
       this.jumpBufferTimer = 0;
+      this.scaleX = 0.84;
+      this.scaleY = 1.18;
       audio.jump();
       spawnDust(this.x + this.w / 2, this.y + this.h, 6);
     }
@@ -92,13 +96,20 @@ export class Player {
           this.y = p.y - this.h;
           this.vy = 0;
           this.grounded = true;
-          if (!wasGrounded) spawnDust(this.x + this.w / 2, this.y + this.h, 4);
+          if (!wasGrounded) {
+            this.scaleX = 1.18;
+            this.scaleY = 0.84;
+            spawnDust(this.x + this.w / 2, this.y + this.h, 4);
+          }
         } else if (this.vy < 0) {
           this.y = p.y + p.h;
           this.vy = 0;
         }
       }
     }
+
+    this.scaleX += (1 - this.scaleX) * Math.min(1, dt * 12);
+    this.scaleY += (1 - this.scaleY) * Math.min(1, dt * 12);
 
     if (this.grounded && Math.abs(this.vx) > 20) {
       this.runAnim += dt * Math.abs(this.vx) * 0.045;
@@ -116,7 +127,7 @@ export class Player {
 
     ctx.save();
     ctx.translate(cx, this.y + this.h);
-    ctx.scale(f, 1);
+    ctx.scale(f * (this.scaleX || 1), this.scaleY || 1);
 
     // Trailing scarf
     ctx.fillStyle = '#0ea5e9';
