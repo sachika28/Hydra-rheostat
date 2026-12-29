@@ -8,9 +8,7 @@ export class AudioEngine {
     if (!this.enabled) return;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) {
-        this.ctx = new AudioCtx();
-      }
+      if (AudioCtx) this.ctx = new AudioCtx();
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -45,8 +43,18 @@ export class AudioEngine {
     this._tone(190, 65, 0.22, 'sawtooth', 0.1);
   }
 
+  levelComplete() {
+    this._tone(440, 660, 0.14, 'triangle', 0.09);
+    setTimeout(() => this._tone(660, 880, 0.18, 'sine', 0.08), 90);
+  }
+
   win() {
     this._tone(440, 880, 0.18, 'triangle', 0.09);
     setTimeout(() => this._tone(660, 1180, 0.25, 'sine', 0.08), 110);
+  }
+
+  lose() {
+    this._tone(260, 110, 0.24, 'sawtooth', 0.09);
+    setTimeout(() => this._tone(160, 70, 0.3, 'sawtooth', 0.08), 140);
   }
 }

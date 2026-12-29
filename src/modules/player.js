@@ -1,4 +1,4 @@
-import { PHYSICS } from './constants.js';
+import { PHYSICS, PALETTE } from '../constants.js';
 
 function overlaps(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -8,10 +8,12 @@ export class Player {
   constructor(x, y) {
     this.w = 28;
     this.h = 40;
-    this.reset(x, y);
+    this.maxLives = 3;
+    this.lives = this.maxLives;
+    this.reset(x, y, true);
   }
 
-  reset(x, y) {
+  reset(x, y, resetLives = false) {
     this.x = x;
     this.y = y;
     this.vx = 0;
@@ -21,9 +23,10 @@ export class Player {
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
     this.runAnim = 0;
+    if (resetLives) this.lives = this.maxLives;
   }
 
-  update(dt, input, platforms, audio, spawnDust) {
+  update(dt, input, solids, conveyorPush, audio, spawnDust) {
     const left = input.isDown('ArrowLeft', 'KeyA');
     const right = input.isDown('ArrowRight', 'KeyD');
     const jumpPressed = input.wasPressed('Space', 'ArrowUp', 'KeyW');
@@ -51,14 +54,10 @@ export class Player {
       this.facing = dir;
     } else {
       const step = decel * dt;
-      if (Math.abs(this.vx) <= step) {
-        this.vx = 0;
-      } else {
-        this.vx -= Math.sign(this.vx) * step;
-      }
+      if (Math.abs(this.vx) <= step) this.vx = 0;
+      else this.vx -= Math.sign(this.vx) * step;
     }
 
-    // Jump with coyote time and buffering
     if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
       this.vy = PHYSICS.jumpVelocity;
       this.grounded = false;
@@ -68,40 +67,32 @@ export class Player {
       spawnDust(this.x + this.w / 2, this.y + this.h, 6);
     }
 
-    // Variable jump height
     if (!jumpHeld && this.vy < -180) {
       this.vy += PHYSICS.gravity * (1 - PHYSICS.jumpCutMultiplier) * dt;
     }
 
-    // Gravity
     this.vy = Math.min(PHYSICS.maxFallSpeed, this.vy + PHYSICS.gravity * dt);
 
-    // Move X and resolve
-    this.x += this.vx * dt;
-    for (const p of platforms) {
+    // Horizontal move including conveyor push
+    this.x += (this.vx + conveyorPush) * dt;
+    for (const p of solids) {
       if (overlaps(this, p)) {
-        if (this.vx > 0) {
-          this.x = p.x - this.w;
-        } else if (this.vx < 0) {
-          this.x = p.x + p.w;
-        }
+        if (this.vx + conveyorPush > 0) this.x = p.x - this.w;
+        else if (this.vx + conveyorPush < 0) this.x = p.x + p.w;
         this.vx = 0;
       }
     }
 
-    // Move Y and resolve
     const wasGrounded = this.grounded;
     this.grounded = false;
     this.y += this.vy * dt;
-    for (const p of platforms) {
+    for (const p of solids) {
       if (overlaps(this, p)) {
         if (this.vy > 0) {
           this.y = p.y - this.h;
           this.vy = 0;
           this.grounded = true;
-          if (!wasGrounded) {
-            spawnDust(this.x + this.w / 2, this.y + this.h, 4);
-          }
+          if (!wasGrounded) spawnDust(this.x + this.w / 2, this.y + this.h, 4);
         } else if (this.vy < 0) {
           this.y = p.y + p.h;
           this.vy = 0;
@@ -114,5 +105,21 @@ export class Player {
     } else {
       this.runAnim = 0;
     }
+  }
+
+  render(ctx) {
+    ctx.fillStyle = PALETTE.playerDark;
+    ctx.fillRect(this.x, this.y + 6, this.w, this.h - 6);
+    ctx.fillStyle = PALETTE.playerBody;
+    ctx.fillRect(this.x + 2, this.y + 8, this.w - 4, this.h - 12);
+    ctx.fillStyle = PALETTE.playerBody;
+    ctx.fillRect(this.x + 3, this.y, this.w - 6, 12);
+    const visorX = this.facing >= 0 ? this.x + this.w - 13 : this.x + 3;
+    ctx.fillStyle = PALETTE.playerVisor;
+    ctx.fillRect(visorX, this.y + 3, 10, 6);
+    const stride = Math.sin(this.runAnim) * 4;
+    ctx.fillStyle = PALETTE.brassDark;
+    ctx.fillRect(this.x + 4 + stride, this.y + this.h - 6, 8, 6);
+    ctx.fillRect(this.x + this.w - 12 - stride, this.y + this.h - 6, 8, 6);
   }
 }
