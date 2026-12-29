@@ -164,9 +164,9 @@ export class UI {
       btnAction = 'next_level';
       accent = PALETTE.goal;
     } else if (state === 'win') {
-      title = 'VICTORY';
-      subtitle = `All sectors cleared! Score: ${data.score} · Time: ${data.time.toFixed(1)}s`;
-      btnLabel = 'PLAY AGAIN';
+      title = 'GRAND DELTA CLEARED';
+      subtitle = `Score: ${data.score} · Time: ${data.time.toFixed(1)}s · Hearts Left: ${data.lives}/3`;
+      btnLabel = 'REPLAY';
       btnAction = 'restart';
       accent = PALETTE.goal;
     } else if (state === 'lose') {

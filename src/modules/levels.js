@@ -231,40 +231,56 @@ export const LEVELS = [
   },
   {
     index: 4,
-    name: 'Sector 05 — Hydra Core',
+    name: 'Sector 05 — Grand Delta',
     width: 960,
     height: 540,
-    timeLimit: 100,
+    timeLimit: 150,
     requiredPods: 6,
     spawn: { x: 46, y: 360 },
     canals: [
-      { y1: 180, y2: 140, y3: 220, width: 34, speed: 74 },
-      { y1: 300, y2: 345, y3: 265, width: 44, speed: 62 },
+      { y1: 180, y2: 140, y3: 220, width: 34, speed: 68 },
+      { y1: 300, y2: 345, y3: 265, width: 44, speed: 58 },
       { y1: 420, y2: 385, y3: 445, width: 38, speed: 48 },
     ],
     platforms: [
-      { x: 16, y: 416, w: 140, h: 96 },
-      { x: 196, y: 292, w: 112, h: 24 },
-      { x: 384, y: 204, w: 156, h: 24 },
+      // Safe start planning platform
+      { x: 16, y: 416, w: 148, h: 96 },
+      // Safe upper-left planning ledge
+      { x: 196, y: 288, w: 120, h: 24 },
+      // Safe central-top planning deck
+      { x: 388, y: 204, w: 156, h: 24 },
+      // Lower-mid safe deck
       { x: 400, y: 392, w: 150, h: 24 },
-      { x: 632, y: 300, w: 116, h: 24 },
+      // Merge-right deck
+      { x: 632, y: 300, w: 118, h: 24 },
+      // Exit deck
       { x: 786, y: 416, w: 158, h: 96 },
       { x: -32, y: 0, w: 32, h: 540 },
       { x: 960, y: 0, w: 32, h: 540 },
     ],
+    movingPlatforms: [
+      { x: 240, y: 372, w: 80, h: 18, rangeX: 52, speed: 1.0, phase: 0 },
+    ],
+    siltPatches: [
+      { x: 416, y: 198, w: 84, h: 8 },
+      { x: 424, y: 386, w: 88, h: 8 },
+    ],
     conveyors: [
-      { x: 190, y: 432, w: 184, h: 20, speed: 120 },
-      { x: 580, y: 432, w: 176, h: 20, speed: 115 },
+      { x: 174, y: 432, w: 138, h: 20, speed: 98 },
+      { x: 330, y: 432, w: 138, h: 20, speed: 92 },
+      { x: 486, y: 432, w: 138, h: 20, speed: 102 },
+      { x: 642, y: 432, w: 130, h: 20, speed: 108 },
     ],
     channels: [
-      { points: [{ x: 156, y: 360 }, { x: 252, y: 274 }, { x: 462, y: 186 }, { x: 690, y: 282 }], podCount: 2, speed: 0.28 },
-      { points: [{ x: 156, y: 422 }, { x: 288, y: 422 }, { x: 475, y: 374 }, { x: 690, y: 282 }, { x: 786, y: 372 }], podCount: 2, speed: 0.26 },
+      { points: [{ x: 164, y: 360 }, { x: 256, y: 270 }, { x: 466, y: 186 }, { x: 690, y: 282 }], podCount: 1, speed: 0.23 },
+      { points: [{ x: 164, y: 392 }, { x: 475, y: 374 }, { x: 690, y: 282 }, { x: 786, y: 366 }], podCount: 1, speed: 0.22 },
+      { points: [{ x: 164, y: 414 }, { x: 398, y: 422 }, { x: 690, y: 282 }, { x: 786, y: 394 }], podCount: 1, speed: 0.21 },
+      { points: [{ x: 164, y: 432 }, { x: 475, y: 374 }, { x: 690, y: 422 }, { x: 786, y: 414 }], podCount: 1, speed: 0.24 },
     ],
     nodes: [
-      { x: 156, y: 390, label: 'SPLIT' },
-      { x: 462, y: 186, label: 'A' },
-      { x: 475, y: 374, label: 'B' },
-      { x: 690, y: 282, label: 'MERGE' },
+      { x: 256, y: 270, label: 'MERGE 1' },
+      { x: 475, y: 374, label: 'MERGE 2' },
+      { x: 690, y: 282, label: 'MERGE 3' },
     ],
     bumpers: [
       { x1: 300, y1: 110, x2: 396, y2: 144 },
@@ -273,12 +289,13 @@ export const LEVELS = [
       { x1: 608, y1: 376, x2: 690, y2: 342 },
     ],
     floodgates: [
+      { x: 560, y: 204, w: 12, h: 148, cycle: 5.8, openTime: 3.0, warnTime: 1.5, phaseOffset: 0 },
       { x: 774, y: 332, w: 10, h: 84, requiredPods: 6 },
     ],
-    hazards: [{ x: 156, y: 500, w: 630, h: 40 }],
+    hazards: [{ x: 164, y: 500, w: 622, h: 40 }],
     cells: [
-      { x: 252, y: 254, r: 9, collected: false },
-      { x: 462, y: 164, r: 9, collected: false },
+      { x: 256, y: 250, r: 9, collected: false },
+      { x: 466, y: 164, r: 9, collected: false },
       { x: 475, y: 352, r: 9, collected: false },
       { x: 690, y: 260, r: 9, collected: false },
     ],
