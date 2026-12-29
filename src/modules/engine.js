@@ -431,6 +431,25 @@ export class Engine {
       }
     }
 
+    // Short diegetic tutorial hints (from level data)
+    if (this.level.hints) {
+      ctx.save();
+      ctx.font = '600 11px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const h of this.level.hints) {
+        const w = ctx.measureText(h.text).width + 14;
+        ctx.fillStyle = 'rgba(6, 16, 26, 0.78)';
+        ctx.fillRect(h.x - w / 2, h.y - 10, w, 20);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(h.x - w / 2, h.y - 10, w, 20);
+        ctx.fillStyle = PALETTE.text;
+        ctx.fillText(h.text, h.x, h.y);
+      }
+      ctx.restore();
+    }
+
     this.conveyors.render(ctx, this.cameraX, VIRTUAL_WIDTH, this.rheostat.conveyorMultiplier);
     this.conveyors.renderWarnings(ctx);
     this.rheostat.render(
