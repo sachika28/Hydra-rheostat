@@ -8,6 +8,8 @@ export class Conveyors {
     this.channels = [];
     this.delivered = 0;
     this.required = 4;
+    this.warnings = [];
+    this.warningBlink = 0;
   }
 
   setItems(items = [], channels = [], requiredPods = 4) {
@@ -15,6 +17,7 @@ export class Conveyors {
     this.channels = channels || [];
     this.delivered = 0;
     this.required = requiredPods;
+    this.warnings = [];
     this._resetPods();
   }
 
@@ -59,6 +62,7 @@ export class Conveyors {
 
   update(dt, multiplier = 1, onCollide = null, onDeliver = null, nodeMultFn = null) {
     this.phase += dt * 80 * multiplier;
+    this.warningBlink += dt * 10;
 
     // Move active cargo pods along fixed routes
     for (const pod of this.pods) {
@@ -99,6 +103,64 @@ export class Conveyors {
         }
       }
     }
+
+    // Predict upcoming confluence collisions up to 3.0s ahead (>= 1.5s early warning)
+    this._predictWarnings(multiplier, nodeMultFn);
+  }
+
+  _predictWarnings(multiplier = 1, nodeMultFn = null) {
+    this.warnings = [];
+    if (this.pods.length < 2) return;
+
+    const horizon = 3.0;
+    const step = 0.05;
+    const sim = this.pods.map((p) => ({
+      channelIndex: p.channelIndex,
+      progress: p.progress,
+      speed: p.speed,
+      cooldown: p.respawnCooldown,
+    }));
+
+    const seenPairs = new Set();
+    for (let t = step; t <= horizon; t += step) {
+      const positions = [];
+      for (const s of sim) {
+        if (s.cooldown > 0) {
+          s.cooldown -= step;
+          positions.push(null);
+          continue;
+        }
+        const ch = this.channels[s.channelIndex];
+        if (!ch || !ch.points || ch.points.length < 2) {
+          positions.push(null);
+          continue;
+        }
+        const mult = nodeMultFn ? nodeMultFn(s.channelIndex) : multiplier;
+        s.progress = (s.progress + s.speed * mult * step) % 1;
+        positions.push(this._pointOnChannel(ch.points, s.progress));
+      }
+
+      for (let i = 0; i < sim.length; i++) {
+        if (!positions[i]) continue;
+        for (let j = i + 1; j < sim.length; j++) {
+          if (!positions[j] || sim[i].channelIndex === sim[j].channelIndex) continue;
+          const pairKey = `${i}-${j}`;
+          if (seenPairs.has(pairKey)) continue;
+          const d = Math.hypot(positions[i].x - positions[j].x, positions[i].y - positions[j].y);
+          if (d < 20) {
+            seenPairs.add(pairKey);
+            this.warnings.push({
+              x: (positions[i].x + positions[j].x) / 2,
+              y: (positions[i].y + positions[j].y) / 2,
+              timeToHit: t,
+              chA: sim[i].channelIndex,
+              chB: sim[j].channelIndex,
+            });
+          }
+        }
+      }
+      if (this.warnings.length >= 2) break;
+    }
   }
 
   getPushVelocity(entity, multiplier = 1) {
@@ -114,7 +176,6 @@ export class Conveyors {
   }
 
   renderChannels(ctx, channels = [], nodes = [], time = 0, multiplier = 1) {
-    // Draw branching & merging conveyor guide channels
     for (const ch of channels) {
       const pts = ch.points;
       if (!pts || pts.length < 2) continue;
@@ -123,7 +184,6 @@ export class Conveyors {
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
-      // Outer channel rail
       ctx.strokeStyle = 'rgba(15, 35, 49, 0.9)';
       ctx.lineWidth = 10;
       ctx.beginPath();
@@ -131,7 +191,6 @@ export class Conveyors {
       for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
       ctx.stroke();
 
-      // Animated dashed flow indicator
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
       ctx.lineWidth = 2;
       ctx.setLineDash([8, 10]);
@@ -141,8 +200,10 @@ export class Conveyors {
       for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
       ctx.stroke();
       ctx.setLineDash([]);
+      ctx.restore();
+    }
 
-      // Draw active simulated cargo pods
+    // Draw active simulated cargo pods
     for (const pod of this.pods) {
       if (pod.respawnCooldown > 0) continue;
       ctx.save();
@@ -153,9 +214,6 @@ export class Conveyors {
       ctx.strokeRect(pod.x - 8, pod.y - 6, 16, 12);
       ctx.fillStyle = PALETTE.cellCore;
       ctx.fillRect(pod.x - 2, pod.y - 2, 4, 4);
-      ctx.restore();
-    }
-
       ctx.restore();
     }
 
@@ -185,6 +243,48 @@ export class Conveyors {
     }
   }
 
+  renderWarnings(ctx) {
+    if (!this.warnings.length) return;
+    const flash = Math.sin(this.warningBlink) > 0;
+
+    for (const w of this.warnings) {
+      ctx.save();
+      ctx.translate(w.x, w.y);
+
+      ctx.strokeStyle = flash ? '#ff5252' : '#fbbf24';
+      ctx.lineWidth = flash ? 3 : 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, flash ? 22 : 18, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = flash ? '#ff5252' : '#f59e0b';
+      ctx.beginPath();
+      ctx.moveTo(0, -38);
+      ctx.lineTo(12, -18);
+      ctx.lineTo(-12, -18);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#06101a';
+      ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('!', 0, -25);
+
+      ctx.fillStyle = 'rgba(6, 16, 26, 0.88)';
+      ctx.fillRect(-26, -58, 52, 16);
+      ctx.strokeStyle = flash ? '#ff5252' : '#f59e0b';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-26, -58, 52, 16);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
+      ctx.fillText(`${w.timeToHit.toFixed(1)}s`, 0, -50);
+
+      ctx.restore();
+    }
+  }
+
   render(ctx, cameraX, viewWidth, multiplier = 1) {
     for (const c of this.items) {
       if (c.x + c.w < cameraX - 60 || c.x > cameraX + viewWidth + 60) continue;
@@ -195,7 +295,6 @@ export class Conveyors {
       ctx.fillRect(c.x, c.y, c.w, 4);
       ctx.fillRect(c.x, c.y + c.h - 4, c.w, 4);
 
-      // Animated direction chevrons
       const dir = c.speed >= 0 ? 1 : -1;
       const spacing = 26;
       const shift = ((this.phase * dir) % spacing + spacing) % spacing;

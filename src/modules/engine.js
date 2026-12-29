@@ -413,6 +413,7 @@ export class Engine {
     }
 
     this.conveyors.render(ctx, this.cameraX, VIRTUAL_WIDTH, this.rheostat.conveyorMultiplier);
+    this.conveyors.renderWarnings(ctx);
     this.rheostat.render(
       ctx,
       this.cameraX,
